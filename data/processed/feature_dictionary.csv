@@ -1,0 +1,57 @@
+feature,group,kind,description,separation,decision,note,review flag
+FILENAME,Identifier,text / categorical,Name of the saved HTML file the record was built from (e.g. 521848.txt). Unique per row; no predictive meaning.,,excluded,"Identifier: unique per row, no predictive meaning.",False
+label,Target,target (binary),"Target. 1 = legitimate website, 0 = phishing website.",,excluded,Target column.,False
+NoOfLettersInURL,URL-derived,count / length,Number of letters in the URL as counted by the dataset authors (does NOT exactly match the URL text; see Section 10).,0.4845,excluded,"Redundant with URLLength (|r| = 0.956); URLLength can be recomputed from the URL string, NoOfLettersInURL cannot.",False
+NoOfAmpersandInURL,URL-derived,count / length,Number of '&' characters in the URL.,0.0088,excluded,Near-constant: 99.62% of rows share one value; separation only 0.009.,False
+IsDomainIP,URL-derived,binary flag (0/1),1 if the domain is an IP address instead of a name.,0.0063,excluded,Near-constant: 99.73% of rows share one value; separation only 0.006.,False
+HasObfuscation,URL-derived,binary flag (0/1),"1 if the URL contains obfuscated (percent-encoded, e.g. %20) characters.",0.0048,excluded,Near-constant: 99.79% of rows share one value; separation only 0.005.,False
+NoOfObfuscatedChar,URL-derived,count / length,Number of obfuscated (percent-encoded) characters in the URL.,0.0048,excluded,Near-constant: 99.79% of rows share one value; separation only 0.005.,False
+ObfuscationRatio,URL-derived,continuous ratio / score,NoOfObfuscatedChar / URLLength.,0.0048,excluded,Near-constant: 99.79% of rows share one value; separation only 0.005.,False
+URL,URL-derived,text / categorical,The full URL of the website (raw text).,,excluded,Raw text. Its information is captured by the numeric URL features.,False
+Domain,URL-derived,text / categorical,"Domain part of the URL, e.g. www.example.com (raw text).",,excluded,Raw text. Its information is captured by the numeric URL features.,False
+TLD,URL-derived,text / categorical,"Top-level domain, e.g. com, org, uk (categorical, ~700 distinct values).",,excluded,High-cardinality category (~700 values); captured by TLDLength and TLDLegitimateProb.,False
+URLSimilarityIndex,URL-derived (statistical),continuous ratio / score,"Similarity score (0-100) between the URL and known legitimate URLs, computed by the authors. Equals exactly 100 for every legitimate row (see Section 9).",0.9922,excluded,"Probable target leakage: exactly 100 for every legitimate row; authors' reference-based score, not reproducible for new URLs.",False
+URLTitleMatchScore,Webpage-derived,continuous ratio / score,How well the full URL matches the page title (0-100).,0.5414,excluded,Redundant with DomainTitleMatchScore (|r| = 0.961); DomainTitleMatchScore separates the classes better.,False
+Title,Webpage-derived,text / categorical,Text of the page title (raw text). Contains the placeholder '0' when the page has no title.,,excluded,Raw text; also uses the placeholder '0' when a page has no title.,False
+NoOfOtherSpecialCharsInURL,URL-derived,count / length,"Number of other special characters (not '=', '?', '&') as counted by the authors; not exactly reproducible.",0.6476,SELECTED,Count does not match the URL text; an app re-implementation will differ.,True
+SpacialCharRatioInURL,URL-derived,continuous ratio / score,(= + ? + & + other special characters) / URLLength.,0.6151,SELECTED,Based on a special-character count that does not match the URL text.,True
+IsHTTPS,URL-derived,binary flag (0/1),1 if the URL starts with https.,0.5078,SELECTED,100% of legitimate rows are HTTPS in this dataset; the model may over-trust 'http -> phishing'.,True
+URLLength,URL-derived,count / length,Number of characters in the URL (equals len(URL) or len(URL)-1; see Section 10).,0.4647,SELECTED,Dataset value is len(URL) or len(URL) - 1; an app re-implementation will differ slightly.,True
+NoOfDegitsInURL,URL-derived,count / length,Number of digits in the URL.,0.456,SELECTED,,False
+DegitRatioInURL,URL-derived,continuous ratio / score,NoOfDegitsInURL / URLLength.,0.4522,SELECTED,,False
+LetterRatioInURL,URL-derived,continuous ratio / score,NoOfLettersInURL / URLLength.,0.4302,SELECTED,Based on a letter count that does not match the URL text; an app re-implementation will differ.,True
+DomainLength,URL-derived,count / length,Number of characters in the domain.,0.2488,SELECTED,,False
+NoOfQMarkInURL,URL-derived,count / length,Number of '?' characters in the URL.,0.0607,SELECTED,,False
+NoOfEqualsInURL,URL-derived,count / length,Number of '=' characters in the URL.,0.0535,SELECTED,,False
+TLDLength,URL-derived,count / length,Number of characters in the TLD.,0.0524,SELECTED,,False
+NoOfSubDomain,URL-derived,count / length,Number of sub-domains (dots in the domain minus 1).,0.0292,SELECTED,,False
+URLCharProb,URL-derived (statistical),continuous ratio / score,Authors' likelihood score of the URL's character sequence. Formula not in the CSV.,0.5357,SELECTED,"Authors' statistic; formula not available, cannot be recomputed exactly for new URLs.",True
+CharContinuationRate,URL-derived (statistical),continuous ratio / score,Authors' metric for how continuously letters/digits/symbols run through the URL (0-1). Formula not in the CSV.,0.4877,SELECTED,"Authors' statistic; formula not available, cannot be recomputed exactly for new URLs.",True
+TLDLegitimateProb,URL-derived (statistical),continuous ratio / score,"Probability that the TLD belongs to a legitimate site, estimated by the authors from TLD frequencies.",0.2177,SELECTED,Authors' statistic; for new URLs it needs a TLD -> probability lookup built from the training data.,True
+LineOfCode,Webpage-derived,count / length,Number of lines in the page's HTML.,0.9805,SELECTED,,False
+NoOfExternalRef,Webpage-derived,count / length,Number of links pointing to other websites.,0.976,SELECTED,,False
+NoOfImage,Webpage-derived,count / length,Number of images on the page.,0.9593,SELECTED,,False
+NoOfSelfRef,Webpage-derived,count / length,Number of links pointing to the same website.,0.9449,SELECTED,,False
+NoOfJS,Webpage-derived,count / length,Number of JavaScript files/blocks.,0.9416,SELECTED,,False
+NoOfCSS,Webpage-derived,count / length,Number of CSS files/blocks.,0.9152,SELECTED,,False
+HasSocialNet,Webpage-derived,binary flag (0/1),1 if the page links to social networks.,0.7895,SELECTED,,False
+HasCopyrightInfo,Webpage-derived,binary flag (0/1),1 if the page shows copyright information.,0.7509,SELECTED,,False
+HasDescription,Webpage-derived,binary flag (0/1),1 if the page has a meta description.,0.6925,SELECTED,,False
+LargestLineLength,Webpage-derived,count / length,Length of the longest line in the page's HTML.,0.6327,SELECTED,,False
+DomainTitleMatchScore,Webpage-derived,continuous ratio / score,How well the domain name matches the page title (0-100).,0.5846,SELECTED,,False
+HasSubmitButton,Webpage-derived,binary flag (0/1),1 if the page has a submit button.,0.576,SELECTED,,False
+IsResponsive,Webpage-derived,binary flag (0/1),1 if the page is mobile-responsive.,0.5369,SELECTED,,False
+NoOfiFrame,Webpage-derived,count / length,Number of <iframe> elements.,0.5092,SELECTED,,False
+HasHiddenFields,Webpage-derived,binary flag (0/1),1 if the page has hidden form fields.,0.4975,SELECTED,,False
+NoOfEmptyRef,Webpage-derived,count / length,Number of empty links (e.g. '#').,0.4908,SELECTED,,False
+HasFavicon,Webpage-derived,binary flag (0/1),1 if the page declares a favicon.,0.4795,SELECTED,,False
+Robots,Webpage-derived,binary flag (0/1),1 if the page uses a robots directive.,0.3508,SELECTED,,False
+HasTitle,Webpage-derived,binary flag (0/1),1 if the page has a <title>.,0.3212,SELECTED,,False
+Pay,Webpage-derived,binary flag (0/1),1 if the page text contains payment-related keywords.,0.3092,SELECTED,,False
+Bank,Webpage-derived,binary flag (0/1),1 if the page text contains bank-related keywords.,0.1272,SELECTED,,False
+NoOfPopup,Webpage-derived,count / length,Number of pop-up windows opened by the page.,0.0904,SELECTED,,False
+HasPasswordField,Webpage-derived,binary flag (0/1),1 if the page has a password field.,0.0846,SELECTED,,False
+HasExternalFormSubmit,Webpage-derived,binary flag (0/1),1 if a form submits its data to an external domain.,0.0694,SELECTED,,False
+NoOfURLRedirect,Webpage-derived,binary flag (0/1),Number of times the URL redirects (0 or 1 in this data).,0.0319,SELECTED,,False
+Crypto,Webpage-derived,binary flag (0/1),1 if the page text contains cryptocurrency-related keywords.,0.0305,SELECTED,,False
+NoOfSelfRedirect,Webpage-derived,binary flag (0/1),Number of redirects that point back to the same URL (0 or 1 in this data).,0.0303,SELECTED,,False
