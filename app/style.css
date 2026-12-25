@@ -1,0 +1,44 @@
+.stApp {
+    background-color: #0b1120;
+    color: #f1f5f9;
+}
+
+[data-testid="stSidebar"] {
+    background-color: #111827;
+}
+
+[data-testid="stMetric"] {
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    padding: 20px;
+    border-radius: 14px;
+}
+
+.stButton > button {
+    background-color: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    width: 100%;
+    padding: 12px;
+    font-weight: 600;
+}
+
+.stButton > button:hover {
+    background-color: #1d4ed8;
+    color: white;
+}
+
+.stTextInput input {
+    background-color: #1e293b;
+    color: white;
+    border-radius: 10px;
+}
+
+h1, h2, h3 {
+    color: #f1f5f9;
+}
+
+[data-testid="stHeader"] {
+    background: transparent;
+}
