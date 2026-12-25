@@ -277,28 +277,115 @@ elif page == "URL Scanner":
 elif page == "Scan History":
 
     st.title("📋 Scan History")
+    st.caption("Manage and analyze previous website scans")
+
+    st.info(
+        "All scan results are simulated. "
+        "History is stored for the current session only."
+    )
 
     if st.session_state.history:
 
         df = pd.DataFrame(st.session_state.history)
 
-        st.dataframe(df, width="stretch")
+        total = len(df)
 
-        st.download_button(
-            "Download Scan Report",
-            df.to_csv(index=False),
-            "scan_history.csv",
-            "text/csv"
+        phishing_count = int(
+            (df["Prediction"] == "Phishing").sum()
         )
 
-        if st.button("Clear History"):
+        legitimate_count = int(
+            (df["Prediction"] == "Legitimate").sum()
+        )
 
-            st.session_state.history = []
-            st.rerun()
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric("Total Scans", total)
+        col2.metric("Phishing", phishing_count)
+        col3.metric("Legitimate", legitimate_count)
+
+        st.divider()
+
+        st.subheader("Search and Filter")
+
+        left, right = st.columns(2)
+
+        with left:
+            search = st.text_input(
+                "Search Website",
+                placeholder="Enter domain or URL"
+            )
+
+        with right:
+            prediction_filter = st.selectbox(
+                "Filter by Prediction",
+                ["All", "Phishing", "Legitimate"]
+            )
+
+        filtered_df = df.copy()
+
+        if search:
+            filtered_df = filtered_df[
+                filtered_df["URL"].str.contains(
+                    search,
+                    case=False,
+                    regex=False,
+                    na=False
+                )
+            ]
+
+        if prediction_filter != "All":
+            filtered_df = filtered_df[
+                filtered_df["Prediction"] == prediction_filter
+            ]
+
+        filtered_df = filtered_df.sort_values(
+            by="Time",
+            ascending=False
+        )
+
+        st.caption(
+            f"Showing {len(filtered_df)} of {total} scans"
+        )
+
+        st.dataframe(
+            filtered_df,
+            width="stretch",
+            hide_index=True
+        )
+
+        st.divider()
+
+        st.subheader("Export and Manage History")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.download_button(
+                label="Download Filtered Report",
+                data=filtered_df.to_csv(index=False),
+                file_name="phishguard_scan_report.csv",
+                mime="text/csv",
+                disabled=filtered_df.empty
+            )
+
+        with col2:
+            confirm_clear = st.checkbox(
+                "Confirm clearing all scan history"
+            )
+
+            if st.button(
+                "Clear All History",
+                disabled=not confirm_clear
+            ):
+                st.session_state.history = []
+                st.rerun()
 
     else:
-
-        st.info("No websites scanned yet.")
+        st.info(
+            "No websites scanned yet. "
+            "Visit the URL Scanner to perform a scan."
+        )
 
 
 # About
