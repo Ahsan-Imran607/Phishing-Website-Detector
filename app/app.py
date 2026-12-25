@@ -129,6 +129,23 @@ elif page == "URL Scanner":
                 )
 
                 st.progress(result["confidence"] / 100)
+                st.divider()
+                st.subheader("URL Security Indicators")
+
+                indicators = result["indicators"]
+
+                for name, value in indicators.items():
+                    if isinstance(value, bool):
+                        value = "Yes" if value else "No"
+
+                    left, right = st.columns([2, 1])
+                    left.write(name)
+                    right.write(str(value))
+
+                st.caption(
+                    "Indicators describe URL structure only. "
+                    "They do not establish website safety."
+                )
 
                 st.session_state.history.append({
                     "URL": url,
