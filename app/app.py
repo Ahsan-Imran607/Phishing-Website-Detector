@@ -1,5 +1,6 @@
 import streamlit as st
 import plotly.express as px
+import plotly.graph_objects as go
 import pandas as pd
 
 from pathlib import Path
@@ -39,15 +40,39 @@ with st.sidebar:
     st.divider()
     st.info("System Mode: Simulation")
 
+
 # Dashboard
 if page == "Dashboard":
 
     st.title("Security Dashboard")
     st.caption("Website threat monitoring and analytics")
 
-    st.warning("Demo mode — all dashboard statistics are simulated.")
+    st.warning(
+        "Demo mode — all dashboard statistics are simulated."
+    )
 
     data = generate_demo_data()
+
+    period = st.selectbox(
+        "Select Analysis Period",
+        ["Last 7 Days", "Last 5 Days", "Last 3 Days"]
+    )
+
+    days = {
+        "Last 7 Days": 7,
+        "Last 5 Days": 5,
+        "Last 3 Days": 3
+    }
+
+    data = data.tail(days[period]).copy()
+
+    data["Total"] = (
+        data["Legitimate"] + data["Phishing"]
+    )
+
+    data["Threat Rate"] = (
+        data["Phishing"] / data["Total"] * 100
+    ).round(2)
 
     legitimate = int(data["Legitimate"].sum())
     phishing = int(data["Phishing"].sum())
@@ -63,7 +88,8 @@ if page == "Dashboard":
     left, right = st.columns([2, 1])
 
     with left:
-        st.subheader("Weekly Threat Analysis")
+
+        st.subheader("Threat Analysis")
 
         fig = px.line(
             data,
@@ -74,9 +100,10 @@ if page == "Dashboard":
             color_discrete_sequence=["#22c55e", "#ef4444"]
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
 
     with right:
+
         st.subheader("Threat Distribution")
 
         fig = px.pie(
@@ -87,7 +114,32 @@ if page == "Dashboard":
             color_discrete_sequence=["#22c55e", "#ef4444"]
         )
 
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
+
+    st.divider()
+
+    st.subheader("Daily Threat Rate")
+
+    threat_chart = px.bar(
+        data,
+        x="Date",
+        y="Threat Rate",
+        color="Threat Rate",
+        color_continuous_scale="RdYlGn_r",
+        template="plotly_dark",
+        text_auto=".1f"
+    )
+
+    threat_chart.update_layout(
+        yaxis_title="Threat Rate (%)",
+        xaxis_title="Date"
+    )
+
+    st.plotly_chart(
+        threat_chart,
+        width="stretch"
+    )
+
 
 # URL Scanner
 elif page == "URL Scanner":
@@ -95,7 +147,10 @@ elif page == "URL Scanner":
     st.title("🔍 Website URL Scanner")
     st.caption("Analyze a website URL for potential threats")
 
-    st.warning("Simulated predictions only. Do not use these results to determine website safety.")
+    st.warning(
+        "Simulated predictions only. "
+        "Do not use these results to determine website safety."
+    )
 
     url = st.text_input(
         "Enter Website URL",
@@ -105,10 +160,13 @@ elif page == "URL Scanner":
     if st.button("Analyze Website"):
 
         if not url.strip():
+
             st.warning("Please enter a URL.")
 
         else:
+
             try:
+
                 result = predict_url(url.strip())
 
                 if result["prediction"] == "Phishing":
@@ -129,16 +187,68 @@ elif page == "URL Scanner":
                 )
 
                 st.progress(result["confidence"] / 100)
+
+                # Interactive risk gauge
+                demo_risk = (
+                    result["confidence"]
+                    if result["prediction"] == "Phishing"
+                    else 100 - result["confidence"]
+                )
+
+                gauge = go.Figure(go.Indicator(
+                    mode="gauge+number",
+                    value=demo_risk,
+                    number={"suffix": "%"},
+                    title={"text": "Simulated Risk Score"},
+                    gauge={
+                        "axis": {"range": [0, 100]},
+                        "bar": {"color": "#38bdf8"},
+                        "steps": [
+                            {
+                                "range": [0, 40],
+                                "color": "#166534"
+                            },
+                            {
+                                "range": [40, 70],
+                                "color": "#a16207"
+                            },
+                            {
+                                "range": [70, 100],
+                                "color": "#991b1b"
+                            }
+                        ]
+                    }
+                ))
+
+                gauge.update_layout(
+                    template="plotly_dark",
+                    height=300
+                )
+
+                st.plotly_chart(
+                    gauge,
+                    width="stretch"
+                )
+
+                st.caption(
+                    "Simulated score, not an actual "
+                    "security risk assessment."
+                )
+
+                # URL security indicators
                 st.divider()
+
                 st.subheader("URL Security Indicators")
 
                 indicators = result["indicators"]
 
                 for name, value in indicators.items():
+
                     if isinstance(value, bool):
                         value = "Yes" if value else "No"
 
                     left, right = st.columns([2, 1])
+
                     left.write(name)
                     right.write(str(value))
 
@@ -147,8 +257,9 @@ elif page == "URL Scanner":
                     "They do not establish website safety."
                 )
 
+                # Save scan history
                 st.session_state.history.append({
-                    "URL": url,
+                    "URL": result["url"],
                     "Prediction": result["prediction"],
                     "Demo Confidence": result["confidence"],
                     "Mode": "Simulation",
@@ -158,7 +269,9 @@ elif page == "URL Scanner":
                 })
 
             except ValueError as error:
+
                 st.error(str(error))
+
 
 # Scan History
 elif page == "Scan History":
@@ -169,7 +282,7 @@ elif page == "Scan History":
 
         df = pd.DataFrame(st.session_state.history)
 
-        st.dataframe(df, use_container_width=True)
+        st.dataframe(df, width="stretch")
 
         st.download_button(
             "Download Scan Report",
@@ -179,11 +292,14 @@ elif page == "Scan History":
         )
 
         if st.button("Clear History"):
+
             st.session_state.history = []
             st.rerun()
 
     else:
+
         st.info("No websites scanned yet.")
+
 
 # About
 elif page == "About":
@@ -204,7 +320,11 @@ elif page == "About":
     st.markdown("""
     - Interactive security dashboard
     - Website URL scanner
-    - Prediction and risk visualization
+    - Advanced URL validation
+    - URL security indicators
+    - Interactive risk gauge
+    - Date-based analytics filters
+    - Daily threat rate visualization
     - Scan history
     - Downloadable CSV reports
     - Modular backend integration
