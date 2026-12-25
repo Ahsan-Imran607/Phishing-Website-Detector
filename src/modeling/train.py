@@ -6,7 +6,7 @@ import pandas as pd
 from sklearn.model_selection import (
     StratifiedGroupKFold,
     GridSearchCV,
-    cross_val_score 
+    cross_val_score
 )
 
 from sklearn.metrics import make_scorer, f1_score
@@ -20,7 +20,7 @@ from src.modeling.pipeline import (
 
 # Paths
 PROCESSED_DATA_PATH = "data/processed/phishing_cleaned.csv"
-MODEL_PATH = "models/best_model.joblib"
+MODEL_PATH = "models/best_pipeline.joblib"
 X_TEST_PATH = "data/processed/X_test.csv"
 Y_TEST_PATH = "data/processed/y_test.csv"
 

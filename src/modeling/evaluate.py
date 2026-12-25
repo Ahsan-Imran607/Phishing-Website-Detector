@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import joblib
-import matplotlib 
+import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -30,7 +30,7 @@ from sklearn.metrics import (
 # PhiUSIIL uses 0 = phishing, 1 = legitimate. Change these if your data differs.
 PHISHING, LEGITIMATE = 0, 1
 
-MODEL_PATH = Path("models/best_model.joblib")
+MODEL_PATH = Path("models/best_pipeline.joblib")
 X_TEST_PATH = Path("data/processed/X_test.csv")
 Y_TEST_PATH = Path("data/processed/y_test.csv")
 REPORT_DIR = Path("reports")
