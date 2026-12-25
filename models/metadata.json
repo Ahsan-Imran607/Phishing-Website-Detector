@@ -1,0 +1,75 @@
+{
+  "model_name": "RandomForestClassifier",
+  "features": [
+    "DomainLength",
+    "TLDLength",
+    "NoOfSubDomain",
+    "NoOfDigitsInDomain",
+    "NoOfHyphensInDomain",
+    "IsDomainIP"
+  ],
+  "labels": {
+    "0": "Phishing",
+    "1": "Legitimate"
+  },
+  "training": {
+    "split": "StratifiedGroupKFold, 1 of 5 folds held out for testing",
+    "cross_validation": "5-fold StratifiedGroupKFold",
+    "selection_metric": "F1 (phishing)",
+    "random_state": 42,
+    "parameters": {
+      "bootstrap": true,
+      "ccp_alpha": 0.0,
+      "class_weight": null,
+      "criterion": "gini",
+      "max_depth": 10,
+      "max_features": "sqrt",
+      "max_leaf_nodes": null,
+      "max_samples": null,
+      "min_impurity_decrease": 0.0,
+      "min_samples_leaf": 1,
+      "min_samples_split": 2,
+      "min_weight_fraction_leaf": 0.0,
+      "monotonic_cst": null,
+      "n_estimators": 100,
+      "n_jobs": -1,
+      "oob_score": false,
+      "random_state": 42,
+      "verbose": 0,
+      "warm_start": false
+    }
+  },
+  "evaluation": {
+    "accuracy": 0.7731376255921151,
+    "precision": 0.8226833778508321,
+    "recall": 0.5975227577973437,
+    "f1": 0.6922544951590595,
+    "roc_auc": 0.804357536443673,
+    "pr_auc": 0.8156887314304004,
+    "missed_phishing": 8091,
+    "false_alarms": 2589,
+    "false_positive_rate": 0.09598131534069845,
+    "confusion_matrix": [
+      [
+        24385,
+        2589
+      ],
+      [
+        8091,
+        12012
+      ]
+    ],
+    "labels": [
+      "Legitimate",
+      "Phishing"
+    ],
+    "test_rows": 47077
+  },
+  "dataset": {
+    "source": "PhiUSIIL Phishing URL Dataset, https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset",
+    "version": "Downloaded on YYYY-MM-DD",
+    "sha256": "7d80676f2261be85eced2a83594aedda24af635e13c8e7eafbb3f001a87a2bf8"
+  },
+  "scikit_learn_version": "1.9.0",
+  "created_at": "2026-12-25T14:59:44.561409+00:00"
+}
