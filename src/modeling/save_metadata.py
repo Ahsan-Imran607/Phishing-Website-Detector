@@ -13,8 +13,8 @@ import sklearn
 from src.modeling.pipeline import FEATURE_COLUMNS
 
 # Fill these in with where your dataset came from.
-DATASET_SOURCE = "TODO: dataset name and URL"
-DATASET_VERSION = "TODO: version or download date"
+DATASET_SOURCE = "PhiUSIIL Phishing URL Dataset, https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset"
+DATASET_VERSION = "Downloaded on YYYY-MM-DD"
 
 MODEL_PATH = Path("models/best_pipeline.joblib")
 DATA_PATH = Path("data/processed/phishing_cleaned.csv")
