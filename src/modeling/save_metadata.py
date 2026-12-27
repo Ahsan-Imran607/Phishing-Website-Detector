@@ -14,7 +14,7 @@ from src.modeling.pipeline import FEATURE_COLUMNS
 
 # Fill these in with where your dataset came from.
 DATASET_SOURCE = "PhiUSIIL Phishing URL Dataset, https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset"
-DATASET_VERSION = "Downloaded on 2026-MM-DD"  # TODO: put your download date
+DATASET_VERSION = "Downloaded on 2026-12-20"  # TODO: put your download date
 
 MODEL_PATH = Path("models/best_pipeline.joblib")
 DATA_PATH = Path("data/processed/phishing_cleaned.csv")
