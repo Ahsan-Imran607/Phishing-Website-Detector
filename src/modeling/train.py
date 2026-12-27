@@ -70,9 +70,9 @@ def load_and_split_data():
 
 
 def get_phishing_f1_scorer():
-    """Create an F1 scorer that treats phishing (label 0) as positive."""
+    """Create an F1 scorer that treats phishing (label 1) as positive."""
 
-    return make_scorer(f1_score, pos_label=0)
+    return make_scorer(f1_score, pos_label=1)
 
 
 def tune_random_forest(X_train, y_train, groups_train):

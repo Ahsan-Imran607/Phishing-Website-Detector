@@ -43,7 +43,8 @@ def preprocess_dataset():
 
     # 6. Add target column
     processed_df = features_df.copy()
-    processed_df["label"] = df["label"].values
+    # Reverse the raw labels: 0 = legitimate, 1 = phishing
+    processed_df["label"] = 1 - df["label"].values
 
     # 7. Check missing values
     if processed_df.isnull().any().any():

@@ -14,7 +14,7 @@ from src.modeling.pipeline import FEATURE_COLUMNS
 
 # Fill these in with where your dataset came from.
 DATASET_SOURCE = "PhiUSIIL Phishing URL Dataset, https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset"
-DATASET_VERSION = "Downloaded on YYYY-MM-DD"
+DATASET_VERSION = "Downloaded on 2026-MM-DD"  # TODO: put your download date
 
 MODEL_PATH = Path("models/best_pipeline.joblib")
 DATA_PATH = Path("data/processed/phishing_cleaned.csv")
@@ -29,7 +29,7 @@ def main():
     metadata = {
         "model_name": type(classifier).__name__,
         "features": list(FEATURE_COLUMNS),
-        "labels": {"0": "Phishing", "1": "Legitimate"},
+        "labels": {"0": "Legitimate", "1": "Phishing"},
         "training": {
             "split": "StratifiedGroupKFold, 1 of 5 folds held out for testing",
             "cross_validation": "5-fold StratifiedGroupKFold",

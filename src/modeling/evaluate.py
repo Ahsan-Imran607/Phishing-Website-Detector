@@ -27,8 +27,8 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 
-# PhiUSIIL uses 0 = phishing, 1 = legitimate. Change these if your data differs.
-PHISHING, LEGITIMATE = 0, 1
+# preprocess.py sets 0 = legitimate, 1 = phishing.
+PHISHING, LEGITIMATE = 1, 0
 
 MODEL_PATH = Path("models/best_pipeline.joblib")
 X_TEST_PATH = Path("data/processed/X_test.csv")
