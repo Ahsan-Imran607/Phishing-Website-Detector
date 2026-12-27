@@ -32,6 +32,7 @@ def create_random_forest_pipeline(
     """Create a configurable Random Forest pipeline."""
 
     return Pipeline([
+        ("scaler", StandardScaler()),
         ("model", RandomForestClassifier(
             n_estimators=n_estimators,
             max_depth=max_depth,
