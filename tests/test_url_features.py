@@ -1,41 +1,18 @@
-
 from src.features.url_features import extract_url_features
+from src.modeling.pipeline import FEATURE_COLUMNS
 
 
-def test_extract_url_features():
-    url = "https://www.example.com/login?id=123"
-
-    features = extract_url_features(url)
-
-    assert features["URLLength"] == len(url)
-    assert features["DomainLength"] == len("www.example.com")
-    assert features["TLDLength"] == len("com")
-    assert features["IsHTTPS"] == 1
-    assert features["NoOfSubDomain"] == 1
-    assert features["NoOfDegitsInURL"] == 3
-    assert features["NoOfQMarkInURL"] == 1
-    assert features["NoOfEqualsInURL"] == 1
+def test_feature_names_and_order():
+    assert list(extract_url_features("https://example.com")) == FEATURE_COLUMNS
 
 
-def test_https_detection():
-    url = "https://example.com"
-
-    features = extract_url_features(url)
-
-    assert features["IsHTTPS"] == 1
+def test_scheme_www_and_path_are_ignored():
+    expected = extract_url_features("https://www.example.com")
+    for url in ("http://example.com/login?id=1", "example.com/a/b"):
+        assert extract_url_features(url) == expected
 
 
-def test_http_detection():
-    url = "http://example.com"
-
-    features = extract_url_features(url)
-
-    assert features["IsHTTPS"] == 0
-
-
-def test_domain_length():
-    url = "https://example.com"
-
-    features = extract_url_features(url)
-
-    assert features["DomainLength"] == len("example.com")
+def test_ip_domain():
+    features = extract_url_features("http://192.168.1.1/login")
+    assert features["IsDomainIP"] == 1
+    assert features["NoOfSubDomain"] == 0

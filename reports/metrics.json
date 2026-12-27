@@ -1,0 +1,26 @@
+{
+  "accuracy": 0.7731376255921151,
+  "precision": 0.8226833778508321,
+  "recall": 0.5975227577973437,
+  "f1": 0.6922544951590595,
+  "roc_auc": 0.804357536443673,
+  "pr_auc": 0.8156887314304004,
+  "missed_phishing": 8091,
+  "false_alarms": 2589,
+  "false_positive_rate": 0.09598131534069845,
+  "confusion_matrix": [
+    [
+      24385,
+      2589
+    ],
+    [
+      8091,
+      12012
+    ]
+  ],
+  "labels": [
+    "Legitimate",
+    "Phishing"
+  ],
+  "test_rows": 47077
+}
