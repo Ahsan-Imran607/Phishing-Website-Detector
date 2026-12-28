@@ -1,45 +1,32 @@
-# PhishGuard - Phase 9
+# PhishGuard - Streamlit Application
 
-## Streamlit Application
-
-A professional graphical interface for the
-Phishing Website Detector project.
+PhishGuard is a machine learning-based phishing
+website classification interface.
 
 ## Features
 
-- Interactive security dashboard
-- Modern dark theme and animations
-- URL validation
-- URL security indicators
-- Simulated phishing predictions
-- Interactive risk gauge
-- Date-based analytics
-- Searchable scan history
-- CSV report export
-- Modular prediction backend
+- Trained Random Forest model integration
+- URL validation and feature extraction
+- Actual classification scores
+- Interactive threat analytics
+- Scan history and CSV reports
+- Model evaluation metrics
 
 ## Installation
 
-pip install streamlit pandas plotly
+pip install -r requirements.txt
 
-## Run Application
+## Run
 
 python -m streamlit run app/app.py
 
-## Backend Integration
+## Model
 
-The PredictionBackend class supports a custom
-model prediction function.
+The application loads models/best_pipeline.joblib
+and uses the existing URL feature extraction module.
 
-The function must accept a validated URL and
-return prediction, confidence, risk_level,
-and indicators.
+Dashboard statistics are generated from actual
+predictions during the current session.
 
-## Current Status
-
-The GUI currently operates in simulation mode.
-All prediction scores are simulated.
-
-Actual ML model integration, live dashboard
-data, and corresponding GUI labels must be
-updated and tested before enabling live mode.
+Model predictions are not guaranteed assessments
+of website safety.

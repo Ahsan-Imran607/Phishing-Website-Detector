@@ -5,7 +5,6 @@ import pandas as pd
 
 from pathlib import Path
 from datetime import datetime
-from simulated_data import generate_demo_data
 from backend import backend
 
 
@@ -16,13 +15,22 @@ st.set_page_config(
 )
 
 
-# Load custom CSS
+# Load existing CSS
 css_path = Path(__file__).parent / "style.css"
 
 st.markdown(
     f"<style>{css_path.read_text(encoding='utf-8')}</style>",
     unsafe_allow_html=True
 )
+
+
+# Load actual model
+try:
+    metadata = backend.metadata
+
+except Exception as error:
+    st.error(f"Unable to load trained model: {error}")
+    st.stop()
 
 
 # Session state
@@ -33,25 +41,19 @@ if "last_result" not in st.session_state:
     st.session_state.last_result = None
 
 
-# Application colors
 BLUE = "#60a5fa"
 GREEN = "#34d399"
 RED = "#fb7185"
-YELLOW = "#fbbf24"
 PANEL = "#111c2d"
 
 
-# Reusable metric card
 def metric_card(key, label, value, note):
 
     with st.container(key=key):
-
         st.metric(label, value)
-
         st.caption(note)
 
 
-# Reusable chart styling
 def style_chart(fig, height=340):
 
     fig.update_layout(
@@ -64,37 +66,51 @@ def style_chart(fig, height=340):
             color="#94a3b8",
             size=12
         ),
-        margin=dict(
-            l=35,
-            r=25,
-            t=30,
-            b=35
-        ),
+        margin=dict(l=35, r=25, t=35, b=35),
         legend=dict(
             orientation="h",
             yanchor="bottom",
             y=1.02,
-            xanchor="left",
-            x=0,
             title_text=""
-        ),
-        hoverlabel=dict(
-            bgcolor="#1e293b",
-            font_color="white"
         )
     )
 
-    fig.update_xaxes(
-        gridcolor="#263449",
-        zeroline=False
-    )
-
-    fig.update_yaxes(
-        gridcolor="#263449",
-        zeroline=False
-    )
+    fig.update_xaxes(gridcolor="#263449")
+    fig.update_yaxes(gridcolor="#263449")
 
     return fig
+
+
+def get_history():
+
+    return pd.DataFrame(
+        st.session_state.history,
+        columns=[
+            "URL",
+            "Prediction",
+            "Confidence",
+            "Phishing Score",
+            "Mode",
+            "Time"
+        ]
+    )
+
+
+def get_summary(df):
+
+    total = len(df)
+
+    legitimate = int(
+        (df["Prediction"] == "Legitimate").sum()
+    )
+
+    phishing = int(
+        (df["Prediction"] == "Phishing").sum()
+    )
+
+    rate = phishing / total * 100 if total else 0
+
+    return total, legitimate, phishing, rate
 
 
 # Sidebar
@@ -106,8 +122,6 @@ with st.sidebar:
 
     st.divider()
 
-    st.caption("WORKSPACE")
-
     page = st.radio(
         "Navigation",
         [
@@ -116,6 +130,7 @@ with st.sidebar:
             "Scan History",
             "About"
         ],
+        index=1,
         format_func=lambda name: {
             "Dashboard": "▦  Dashboard",
             "URL Scanner": "⌕  URL Scanner",
@@ -129,55 +144,37 @@ with st.sidebar:
 
     st.caption("SYSTEM STATUS")
 
-    st.markdown("🟢 Interface operational")
+    st.success("Trained model connected")
 
-    st.markdown("🟡 Simulation mode")
+    st.caption(metadata["model_name"])
 
-    st.caption("ML model integration pending")
+    st.caption(
+        f"Session scans: {len(st.session_state.history)}"
+    )
 
     st.divider()
 
-    st.caption("PhishGuard v1.0")
-
-    st.caption("Phase 09 · Development Build")
+    st.caption("PhishGuard v2.0")
 
 
-# ==========================================
+# =====================================
 # DASHBOARD
-# ==========================================
+# =====================================
 
 if page == "Dashboard":
 
     st.title("Security Dashboard")
 
     st.caption(
-        "Monitor website classifications and threat activity."
+        "Analytics generated from actual model predictions."
     )
 
-    st.info(
-        "Simulation environment — all historical "
-        "dashboard statistics are demonstration data."
+    df = get_history()
+
+    period = st.selectbox(
+        "Analysis Period",
+        ["Last 7 Days", "Last 5 Days", "Last 3 Days"]
     )
-
-    data = generate_demo_data()
-
-    left, right = st.columns([3, 1])
-
-    with left:
-
-        st.subheader("Overview")
-
-    with right:
-
-        period = st.selectbox(
-            "Analysis Period",
-            [
-                "Last 7 Days",
-                "Last 5 Days",
-                "Last 3 Days"
-            ],
-            label_visibility="collapsed"
-        )
 
     days = {
         "Last 7 Days": 7,
@@ -185,217 +182,195 @@ if page == "Dashboard":
         "Last 3 Days": 3
     }
 
-    data = data.tail(days[period]).copy()
-
-    data["Total"] = (
-        data["Legitimate"] + data["Phishing"]
+    dates = pd.date_range(
+        end=pd.Timestamp.today().normalize(),
+        periods=days[period]
     )
 
-    data["Threat Rate"] = (
-        data["Phishing"] / data["Total"] * 100
-    ).round(2)
+    if not df.empty:
 
-    legitimate = int(data["Legitimate"].sum())
+        df["Time"] = pd.to_datetime(df["Time"])
 
-    phishing = int(data["Phishing"].sum())
+        df = df[
+            df["Time"] >= dates[0]
+        ].copy()
 
-    total = legitimate + phishing
-
-    threat_rate = (
-        phishing / total * 100
-        if total else 0
-    )
+    total, legitimate, phishing, rate = get_summary(df)
 
     c1, c2, c3, c4 = st.columns(4)
 
     with c1:
-
         metric_card(
             "dashboard_total",
             "Total Scans",
             total,
-            "Selected analysis period"
+            "Actual model predictions"
         )
 
     with c2:
-
         metric_card(
             "dashboard_safe",
             "Legitimate",
             legitimate,
-            "Simulated classifications"
+            "Model classifications"
         )
 
     with c3:
-
         metric_card(
             "dashboard_threat",
             "Phishing",
             phishing,
-            "Simulated classifications"
+            "Model classifications"
         )
 
     with c4:
-
         metric_card(
             "dashboard_rate",
             "Threat Rate",
-            f"{threat_rate:.1f}%",
-            "Percentage of phishing results"
+            f"{rate:.1f}%",
+            "Predicted phishing ratio"
         )
 
     st.divider()
 
-    left, right = st.columns([2, 1])
+    if not df.empty:
 
-    with left:
+        daily = []
 
-        st.subheader("Classification Activity")
+        for date in dates:
 
-        st.caption(
-            "Daily legitimate and phishing results"
-        )
+            records = df[
+                df["Time"].dt.normalize() == date
+            ]
 
-        fig = px.line(
+            count, safe, threats, threat_rate = (
+                get_summary(records)
+            )
+
+            daily.append({
+                "Date": date.strftime("%d %b"),
+                "Legitimate": safe,
+                "Phishing": threats,
+                "Total": count,
+                "Threat Rate": round(threat_rate, 2)
+            })
+
+        data = pd.DataFrame(daily)
+
+        left, right = st.columns([2, 1])
+
+        with left:
+
+            st.subheader("Classification Activity")
+
+            fig = px.line(
+                data,
+                x="Date",
+                y=["Legitimate", "Phishing"],
+                markers=True,
+                color_discrete_sequence=[GREEN, RED]
+            )
+
+            fig.update_traces(
+                line=dict(width=3)
+            )
+
+            fig.update_layout(
+                xaxis_title=None,
+                yaxis_title="Website Scans"
+            )
+
+            st.plotly_chart(
+                style_chart(fig),
+                width="stretch"
+            )
+
+        with right:
+
+            st.subheader("Threat Distribution")
+
+            fig = px.pie(
+                names=["Legitimate", "Phishing"],
+                values=[legitimate, phishing],
+                hole=0.73,
+                color_discrete_map={
+                    "Legitimate": GREEN,
+                    "Phishing": RED
+                }
+            )
+
+            fig.add_annotation(
+                text=f"{total} Scans",
+                x=0.5,
+                y=0.5,
+                showarrow=False
+            )
+
+            st.plotly_chart(
+                style_chart(fig),
+                width="stretch"
+            )
+
+        st.subheader("Daily Threat Rate")
+
+        fig = px.bar(
             data,
             x="Date",
-            y=["Legitimate", "Phishing"],
-            markers=True,
-            color_discrete_sequence=[
-                GREEN,
-                RED
-            ]
-        )
-
-        fig.update_traces(
-            line=dict(width=3),
-            marker=dict(size=7)
+            y="Threat Rate",
+            color_discrete_sequence=[RED],
+            text_auto=".1f"
         )
 
         fig.update_layout(
-            xaxis_title=None,
-            yaxis_title="Website Scans"
+            yaxis_title="Phishing Rate (%)"
         )
 
+        fig.update_yaxes(range=[0, 100])
+
         st.plotly_chart(
-            style_chart(fig, 350),
+            style_chart(fig),
             width="stretch"
         )
 
-    with right:
-
-        st.subheader("Threat Distribution")
-
-        st.caption(
-            "Classification breakdown"
-        )
-
-        fig = px.pie(
-            names=["Legitimate", "Phishing"],
-            values=[legitimate, phishing],
-            hole=0.73,
-            color_discrete_sequence=[
-                GREEN,
-                RED
-            ]
-        )
-
-        fig.update_traces(
-            textinfo="percent",
-            marker=dict(
-                line=dict(
-                    color=PANEL,
-                    width=3
-                )
+        with st.expander("View Analytics Data"):
+            st.dataframe(
+                data,
+                hide_index=True,
+                width="stretch"
             )
+
+    else:
+
+        st.info(
+            "No scans recorded yet. "
+            "Analyze websites using the URL Scanner "
+            "to populate the dashboard."
         )
-
-        fig.add_annotation(
-            text=f"<b>{total}</b><br>Total Scans",
-            x=0.5,
-            y=0.5,
-            showarrow=False,
-            font=dict(
-                size=17,
-                color="#e2e8f0"
-            )
-        )
-
-        st.plotly_chart(
-            style_chart(fig, 350),
-            width="stretch"
-        )
-
-    st.divider()
-
-    st.subheader("Daily Threat Rate")
 
     st.caption(
-        "Percentage of simulated phishing results per day"
+        "Analytics reflect scans performed during the "
+        "current session, not global phishing activity."
     )
 
-    threat_chart = px.bar(
-        data,
-        x="Date",
-        y="Threat Rate",
-        text_auto=".1f",
-        color_discrete_sequence=[RED]
-    )
 
-    threat_chart.update_traces(
-        marker_line_width=0,
-        textposition="outside"
-    )
-
-    threat_chart.update_layout(
-        xaxis_title=None,
-        yaxis_title="Threat Rate (%)",
-        showlegend=False
-    )
-
-    threat_chart.update_yaxes(
-        range=[0, 100]
-    )
-
-    st.plotly_chart(
-        style_chart(threat_chart, 320),
-        width="stretch"
-    )
-
-    with st.expander("View Analytics Data"):
-
-        st.dataframe(
-            data,
-            hide_index=True,
-            width="stretch"
-        )
-
-
-# ==========================================
+# =====================================
 # URL SCANNER
-# ==========================================
+# =====================================
 
 elif page == "URL Scanner":
 
     st.title("Website URL Scanner")
 
     st.caption(
-        "Inspect website addresses and URL characteristics."
-    )
-
-    st.warning(
-        "Simulated predictions only. Results must not "
-        "be used to determine actual website safety."
+        "Analyze website addresses using the trained "
+        "machine learning model."
     )
 
     with st.container(border=True):
 
         st.subheader("New Website Analysis")
 
-        with st.form(
-            "url_scanner_form",
-            border=False
-        ):
+        with st.form("url_scanner_form", border=False):
 
             url = st.text_input(
                 "Website Address",
@@ -404,12 +379,12 @@ elif page == "URL Scanner":
 
             submitted = st.form_submit_button(
                 "Analyze Website",
-                width="stretch",
-                type="primary"
+                type="primary",
+                width="stretch"
             )
 
         st.caption(
-            "The scanner inspects URL structure "
+            "The application extracts domain features "
             "without visiting the website."
         )
 
@@ -417,39 +392,30 @@ elif page == "URL Scanner":
 
             st.session_state.last_result = None
 
-            if not url.strip():
+            try:
 
-                st.warning(
-                    "Please enter a website URL."
-                )
+                with st.spinner("Running ML prediction..."):
 
-            else:
+                    result = backend.predict(url)
 
-                try:
+                st.session_state.last_result = result
 
-                    with st.spinner(
-                        "Analyzing URL characteristics..."
-                    ):
+                st.session_state.history.append({
+                    "URL": result["url"],
+                    "Prediction": result["prediction"],
+                    "Confidence": result["confidence"],
+                    "Phishing Score": (
+                        result["phishing_probability"]
+                    ),
+                    "Mode": result["mode"],
+                    "Time": datetime.now().strftime(
+                        "%Y-%m-%d %H:%M:%S"
+                    )
+                })
 
-                        result = backend.predict(
-                            url.strip()
-                        )
+            except Exception as error:
 
-                    st.session_state.last_result = result
-
-                    st.session_state.history.append({
-                        "URL": result["url"],
-                        "Prediction": result["prediction"],
-                        "Demo Confidence": result["confidence"],
-                        "Mode": result["mode"],
-                        "Time": datetime.now().strftime(
-                            "%Y-%m-%d %H:%M:%S"
-                        )
-                    })
-
-                except ValueError as error:
-
-                    st.error(str(error))
+                st.error(str(error))
 
     result = st.session_state.last_result
 
@@ -457,24 +423,22 @@ elif page == "URL Scanner":
 
         st.divider()
 
-        st.subheader("Analysis Report")
+        st.subheader("Website Analysis Report")
 
         st.text(result["url"])
 
-        phishing = (
-            result["prediction"] == "Phishing"
-        )
+        phishing = result["prediction"] == "Phishing"
 
         if phishing:
 
             st.error(
-                "Simulated classification: Phishing"
+                "Model classification: Potential Phishing"
             )
 
         else:
 
             st.success(
-                "Simulated classification: Legitimate"
+                "Model classification: Legitimate"
             )
 
         c1, c2, c3 = st.columns(3)
@@ -485,68 +449,51 @@ elif page == "URL Scanner":
                 "scanner_threat" if phishing else "scanner_safe",
                 "Classification",
                 result["prediction"],
-                "Simulated prediction"
+                metadata["model_name"]
             )
 
         with c2:
 
             metric_card(
                 "scanner_confidence",
-                "Demo Confidence",
-                f"{result['confidence']}%",
-                "Not model accuracy"
+                "Model Confidence",
+                f"{result['confidence']:.1f}%",
+                "Predicted class score"
             )
 
         with c3:
 
             metric_card(
                 "scanner_risk",
-                "Demo Risk Level",
-                result["risk_level"],
-                "Simulated assessment"
+                "Phishing Score",
+                f"{result['phishing_probability']:.1f}%",
+                "Model score for phishing class"
             )
-
-        demo_risk = (
-            result["confidence"]
-            if phishing
-            else 100 - result["confidence"]
-        )
 
         left, right = st.columns(2)
 
         with left:
 
-            st.subheader("Risk Assessment")
+            st.subheader("Phishing Score")
 
             gauge = go.Figure(
                 go.Indicator(
                     mode="gauge+number",
-                    value=demo_risk,
-                    number={
-                        "suffix": "%",
-                        "font": {
-                            "color": "#e2e8f0"
-                        }
-                    },
+                    value=result["phishing_probability"],
+                    number={"suffix": "%"},
                     gauge={
-                        "axis": {
-                            "range": [0, 100]
-                        },
+                        "axis": {"range": [0, 100]},
                         "bar": {
                             "color": RED if phishing else GREEN
                         },
                         "borderwidth": 0,
                         "steps": [
                             {
-                                "range": [0, 40],
+                                "range": [0, 50],
                                 "color": "#164e3b"
                             },
                             {
-                                "range": [40, 70],
-                                "color": "#66501c"
-                            },
-                            {
-                                "range": [70, 100],
+                                "range": [50, 100],
                                 "color": "#602d3a"
                             }
                         ]
@@ -560,56 +507,46 @@ elif page == "URL Scanner":
             )
 
             st.caption(
-                "Simulated score, not a verified "
-                "security risk probability."
+                "Model-generated score, not a guaranteed "
+                "probability of website safety."
             )
 
         with right:
 
-            st.subheader("URL Security Indicators")
+            st.subheader("Extracted Model Features")
 
-            indicators = []
-
-            for name, value in result["indicators"].items():
-
-                if isinstance(value, bool):
-
-                    value = "Yes" if value else "No"
-
-                indicators.append({
-                    "Indicator": name,
-                    "Value": str(value)
-                })
+            indicators = pd.DataFrame([
+                {
+                    "Feature": name,
+                    "Value": value
+                }
+                for name, value
+                in result["indicators"].items()
+            ])
 
             st.dataframe(
-                pd.DataFrame(indicators),
+                indicators,
                 hide_index=True,
                 width="stretch"
             )
 
-            st.caption(
-                "Indicators describe URL structure only."
-            )
+        st.warning(
+            "This classification is based on URL domain "
+            "features. The model may produce incorrect "
+            "predictions. Do not rely on it alone."
+        )
 
     st.divider()
 
     st.subheader("Session Activity")
 
-    history = st.session_state.history
-
-    total = len(history)
-
-    phishing_count = sum(
-        item["Prediction"] == "Phishing"
-        for item in history
+    total, legitimate, phishing, rate = get_summary(
+        get_history()
     )
-
-    legitimate_count = total - phishing_count
 
     c1, c2, c3 = st.columns(3)
 
     with c1:
-
         metric_card(
             "session_total",
             "Total Scans",
@@ -618,61 +555,45 @@ elif page == "URL Scanner":
         )
 
     with c2:
-
         metric_card(
             "session_safe",
             "Legitimate",
-            legitimate_count,
-            "Simulated results"
+            legitimate,
+            "Model classifications"
         )
 
     with c3:
-
         metric_card(
             "session_threat",
             "Phishing",
-            phishing_count,
-            "Simulated results"
+            phishing,
+            "Model classifications"
         )
 
 
-# ==========================================
+# =====================================
 # SCAN HISTORY
-# ==========================================
+# =====================================
 
 elif page == "Scan History":
 
     st.title("Scan History")
 
     st.caption(
-        "Search, review and export previous scan records."
+        "Review and export actual model predictions."
     )
 
-    st.info(
-        "All records contain simulated predictions "
-        "and are stored for the current session only."
-    )
+    df = get_history()
 
-    if st.session_state.history:
+    if not df.empty:
 
-        df = pd.DataFrame(
-            st.session_state.history
-        )
-
-        total = len(df)
-
-        phishing_count = int(
-            (df["Prediction"] == "Phishing").sum()
-        )
-
-        legitimate_count = int(
-            (df["Prediction"] == "Legitimate").sum()
+        total, legitimate, phishing, rate = (
+            get_summary(df)
         )
 
         c1, c2, c3 = st.columns(3)
 
         with c1:
-
             metric_card(
                 "history_total",
                 "Total Records",
@@ -681,26 +602,22 @@ elif page == "Scan History":
             )
 
         with c2:
-
             metric_card(
                 "history_safe",
                 "Legitimate",
-                legitimate_count,
-                "Simulated results"
+                legitimate,
+                "Model predictions"
             )
 
         with c3:
-
             metric_card(
                 "history_threat",
                 "Phishing",
-                phishing_count,
-                "Simulated results"
+                phishing,
+                "Model predictions"
             )
 
         st.divider()
-
-        st.subheader("Search and Filter")
 
         left, right = st.columns(2)
 
@@ -708,26 +625,22 @@ elif page == "Scan History":
 
             search = st.text_input(
                 "Search Website",
-                placeholder="Enter domain or URL"
+                placeholder="Enter domain"
             )
 
         with right:
 
-            prediction_filter = st.selectbox(
+            classification = st.selectbox(
                 "Classification",
-                [
-                    "All",
-                    "Phishing",
-                    "Legitimate"
-                ]
+                ["All", "Phishing", "Legitimate"]
             )
 
-        filtered_df = df.copy()
+        filtered = df.copy()
 
         if search:
 
-            filtered_df = filtered_df[
-                filtered_df["URL"].str.contains(
+            filtered = filtered[
+                filtered["URL"].str.contains(
                     search,
                     case=False,
                     regex=False,
@@ -735,214 +648,151 @@ elif page == "Scan History":
                 )
             ]
 
-        if prediction_filter != "All":
+        if classification != "All":
 
-            filtered_df = filtered_df[
-                filtered_df["Prediction"]
-                == prediction_filter
+            filtered = filtered[
+                filtered["Prediction"] == classification
             ]
 
-        filtered_df = filtered_df.sort_values(
-            by="Time",
+        filtered = filtered.sort_values(
+            "Time",
             ascending=False
         )
 
         st.caption(
-            f"Showing {len(filtered_df)} "
-            f"of {total} records"
+            f"Showing {len(filtered)} of {total} records"
         )
 
         st.dataframe(
-            filtered_df,
-            width="stretch",
+            filtered,
             hide_index=True,
+            width="stretch",
             column_config={
-                "Demo Confidence":
+                "Confidence":
                     st.column_config.ProgressColumn(
-                        "Demo Confidence",
+                        "Confidence",
                         min_value=0,
                         max_value=100,
-                        format="%d%%"
+                        format="%.1f%%"
                     )
             }
         )
 
         st.divider()
 
-        st.subheader("Report Management")
+        st.download_button(
+            "Download CSV Report",
+            filtered.to_csv(index=False),
+            "phishguard_scan_report.csv",
+            "text/csv",
+            disabled=filtered.empty,
+            width="stretch"
+        )
 
-        left, right = st.columns(2)
+        confirm = st.checkbox(
+            "Confirm clearing all scan history"
+        )
 
-        with left:
+        if st.button(
+            "Clear All History",
+            disabled=not confirm
+        ):
 
-            st.download_button(
-                label="Download CSV Report",
-                data=filtered_df.to_csv(index=False),
-                file_name="phishguard_scan_report.csv",
-                mime="text/csv",
-                disabled=filtered_df.empty,
-                width="stretch"
-            )
+            st.session_state.history = []
+            st.session_state.last_result = None
 
-        with right:
-
-            confirm_clear = st.checkbox(
-                "Confirm clearing all scan history"
-            )
-
-            if st.button(
-                "Clear All History",
-                disabled=not confirm_clear,
-                width="stretch"
-            ):
-
-                st.session_state.history = []
-
-                st.session_state.last_result = None
-
-                st.rerun()
+            st.rerun()
 
     else:
 
-        with st.container(border=True):
+        st.info("No websites scanned yet.")
 
-            st.subheader("No Scan Records")
-
-            st.write(
-                "Your scan records will appear here "
-                "after analyzing a website."
-            )
-
-            st.caption(
-                "Open the URL Scanner from the sidebar "
-                "to perform your first scan."
-            )
+    st.caption(
+        "Scan history is stored for the current session only."
+    )
 
 
-# ==========================================
+# =====================================
 # SYSTEM INFORMATION
-# ==========================================
+# =====================================
 
 elif page == "About":
 
     st.title("System Information")
 
-    st.caption(
-        "Application architecture and development status."
+    st.caption("Model architecture and evaluation results")
+
+    st.success(
+        f"Active model: {metadata['model_name']}"
     )
 
-    c1, c2, c3 = st.columns(3)
+    evaluation = metadata["evaluation"]
 
-    with c1:
+    c1, c2, c3, c4 = st.columns(4)
 
-        metric_card(
-            "about_version",
-            "Version",
-            "1.0",
-            "Development build"
-        )
+    c1.metric(
+        "Test Accuracy",
+        f"{evaluation['accuracy'] * 100:.2f}%"
+    )
 
-    with c2:
+    c2.metric(
+        "Precision",
+        f"{evaluation['precision'] * 100:.2f}%"
+    )
 
-        metric_card(
-            "about_phase",
-            "Project Phase",
-            "09",
-            "Streamlit interface"
-        )
+    c3.metric(
+        "Recall",
+        f"{evaluation['recall'] * 100:.2f}%"
+    )
 
-    with c3:
+    c4.metric(
+        "F1 Score",
+        f"{evaluation['f1'] * 100:.2f}%"
+    )
 
-        metric_card(
-            "about_mode",
-            "Backend Mode",
-            backend.mode,
-            "Current prediction engine"
-        )
+    st.caption(
+        "Held-out test set metrics from model metadata."
+    )
 
     st.divider()
 
-    st.subheader("About PhishGuard")
+    st.subheader("Model Features")
 
-    st.write(
-        "PhishGuard is a website phishing detection "
-        "interface designed to provide URL inspection, "
-        "classification visualization and security "
-        "analytics through a modular backend."
+    for feature in metadata["features"]:
+
+        st.write(feature)
+
+    st.subheader("Confusion Matrix")
+
+    fig = px.imshow(
+        evaluation["confusion_matrix"],
+        x=["Legitimate", "Phishing"],
+        y=["Legitimate", "Phishing"],
+        labels={
+            "x": "Predicted",
+            "y": "Actual",
+            "color": "Count"
+        },
+        text_auto=True,
+        color_continuous_scale="Blues"
     )
 
-    st.subheader("Application Architecture")
-
-    with st.container(border=True):
-
-        st.markdown("**01 — User Interface**")
-
-        st.caption(
-            "Streamlit dashboard and website scanner"
-        )
-
-        st.markdown("**02 — URL Validation**")
-
-        st.caption(
-            "Website address validation and normalization"
-        )
-
-        st.markdown("**03 — Feature Indicators**")
-
-        st.caption(
-            "Inspection of URL structure"
-        )
-
-        st.markdown("**04 — Prediction Backend**")
-
-        st.caption(
-            "Simulated prediction engine with "
-            "future model integration support"
-        )
-
-        st.markdown("**05 — Results and Reporting**")
-
-        st.caption(
-            "Classification, risk visualization "
-            "and CSV reports"
-        )
-
-    st.subheader("Module Status")
-
-    modules = pd.DataFrame({
-        "Module": [
-            "Streamlit GUI",
-            "URL Validation",
-            "URL Indicators",
-            "Threat Analytics",
-            "Scan History",
-            "CSV Report Export",
-            "Backend Interface",
-            "Trained ML Model"
-        ],
-        "Status": [
-            "Implemented",
-            "Implemented",
-            "Implemented",
-            "Simulation",
-            "Implemented",
-            "Implemented",
-            "Implemented",
-            "Pending Integration"
-        ]
-    })
-
-    st.dataframe(
-        modules,
-        hide_index=True,
+    st.plotly_chart(
+        style_chart(fig, 380),
         width="stretch"
     )
 
+    st.subheader("Dataset Information")
+
+    st.write(metadata["dataset"]["source"])
+
+    st.caption(
+        f"Test samples: {evaluation['test_rows']:,}"
+    )
+
     st.warning(
-        "The application currently uses simulated "
-        "predictions. A trained machine learning model "
-        "must be integrated and validated before "
-        "real-world use."
+        "The model is not a replacement for a complete "
+        "website security assessment."
     )
 
 
@@ -950,6 +800,5 @@ elif page == "About":
 st.divider()
 
 st.caption(
-    "PhishGuard Security Console  |  "
-    "Phase 09  |  Academic Development Project"
+    "PhishGuard v2.0 | ML-Powered Website Classification"
 )
